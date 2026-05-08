@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Tailwind</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .todo-item {
+            transition: all 0.2s ease;
+        }
+        
+        .todo-item.completed {
+            opacity: 0.7;
+        }
+        
+        .todo-text.completed {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+        }
+        
+        .dark .glass {
+            background: rgba(31, 41, 55, 0.95);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <div class="min-h-screen flex items-center justify-center p-6">
+        <div class="w-full max-w-md">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-12 h-12 bg-emerald-600 rounded-2xl flex items-center justify-center">
+                        <i class="fa-solid fa-list-check text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-4xl font-semibold tracking-tight">Todo</h1>
+                        <p class="text-emerald-400 text-sm">Simple & Beautiful</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-x-2">
+                    <button onclick="toggleDarkMode()" 
+                            class="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-white transition-colors">
+                        <i class="fa-solid fa-moon text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Card -->
+            <div class="glass border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden">
+                
+                <!-- Input Section -->
+                <div class="p-6 border-b border-zinc-800">
+                    <div class="flex gap-3">
+                        <input id="todo-input" 
+                               type="text" 
+                               placeholder="新しいタスクを入力..." 
+                               class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-emerald-500 text-white placeholder-zinc-500 px-4 py-3 rounded-2xl outline-none text-sm"
+                               onkeypress="if (event.key === 'Enter') addTodo()">
+                        <button onclick="addTodo()"
+                                class="bg-emerald-600 hover:bg-emerald-700 transition-colors px-6 py-3 rounded-2xl flex items-center justify-center text-white font-medium text-sm">
+                            <i class="fa-solid fa-plus mr-2"></i>
+                            <span>追加</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Todo List -->
+                <div id="todo-list" class="divide-y divide-zinc-800 max-h-[420px] overflow-y-auto">
+                    <!-- Todos will be inserted here by JavaScript -->
+                </div>
+
+                <!-- Footer -->
+                <div class="px-6 py-4 bg-zinc-900/50 flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-x-2 text-zinc-400">
+                        <span id="items-left">0</span>
+                        <span>タスク</span>
+                    </div>
+                    
+                    <div class="flex gap-x-1">
+                        <button onclick="filterTodos('all')" id="filter-all"
+                                class="filter-btn px-4 py-1.5 rounded-xl text-xs font-medium active bg-emerald-600 text-white">All</button>
+                        <button onclick="filterTodos('active')" id="filter-active"
+                                class="filter-btn px-4 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white transition-colors">Active</button>
+                        <button onclick="filterTodos('completed')" id="filter-completed"
+                                class="filter-btn px-4 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white transition-colors">Done</button>
+                    </div>
+                    
+                    <button onclick="clearCompleted()"
+                            class="text-emerald-400 hover:text-emerald-300 text-xs font-medium transition-colors">
+                        完了をクリア
+                    </button>
+                </div>
+            </div>
+
+            <p class="text-center text-zinc-500 text-xs mt-6">Built with Tailwind CSS • Data saved locally</p>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.classList.add('dark');
+        }
+
+        let todos = [];
+        let currentFilter = 'all';
+
+        // Load from localStorage
+        function loadTodos() {
+            const saved = localStorage.getItem('todos');
+            if (saved) {
+                todos = JSON.parse(saved);
+            }
+            renderTodos();
+        }
+
+        // Save to localStorage
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        // Add new todo
+        function addTodo() {
+            const input = document.getElementById('todo-input');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            todos.unshift(newTodo);
+            saveTodos();
+            renderTodos();
+            input.value = '';
+        }
+
+        // Toggle complete
+        function toggleComplete(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    return { ...todo, completed: !todo.completed };
+                }
+                return todo;
+            });
+            saveTodos();
+            renderTodos();
+        }
+
+        // Delete todo
+        function deleteTodo(id) {
+            todos = todos.filter(todo => todo.id !== id);
+            saveTodos();
+            renderTodos();
+        }
+
+        // Filter todos
+        function filterTodos(filter) {
+            currentFilter = filter;
+            
+            // Update active button styles
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-emerald-600', 'text-white');
+                btn.classList.add('text-zinc-400');
+                
+                if ((filter === 'all' && btn.id === 'filter-all') ||
+                    (filter === 'active' && btn.id === 'filter-active') ||
+                    (filter === 'completed' && btn.id === 'filter-completed')) {
+                    btn.classList.add('active', 'bg-emerald-600', 'text-white');
+                    btn.classList.remove('text-zinc-400');
+                }
+            });
+            
+            renderTodos();
+        }
+
+        // Clear completed
+        function clearCompleted() {
+            todos = todos.filter(todo => !todo.completed);
+            saveTodos();
+            renderTodos();
+        }
+
+        // Render todos
+        function renderTodos() {
+            const container = document.getElementById('todo-list');
+            container.innerHTML = '';
+            
+            let filteredTodos = todos;
+            
+            if (currentFilter === 'active') {
+                filteredTodos = todos.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTodos = todos.filter(t => t.completed);
+            }
+            
+            if (filteredTodos.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'px-6 py-12 text-center';
+                emptyState.innerHTML = `
+                    <div class="mx-auto w-16 h-16 bg-zinc-800 rounded-2xl flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-inbox text-3xl text-zinc-600"></i>
+                    </div>
+                    <p class="text-zinc-500">タスクがありません</p>
+                `;
+                container.appendChild(emptyState);
+            } else {
+                filteredTodos.forEach(todo => {
+                    const div = document.createElement('div');
+                    div.className = `todo-item px-6 py-4 flex items-center gap-4 group ${todo.completed ? 'completed' : ''}`;
+                    
+                    div.innerHTML = `
+                        <div onclick="toggleComplete(${todo.id})" class="cursor-pointer">
+                            <div class="w-6 h-6 rounded-xl border-2 flex items-center justify-center transition-all ${todo.completed ? 'bg-emerald-600 border-emerald-600' : 'border-zinc-600 group-hover:border-emerald-500'}">
+                                ${todo.completed ? '<i class="fa-solid fa-check text-white text-sm"></i>' : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="flex-1 min-w-0">
+                            <div class="todo-text text-[15px] leading-tight ${todo.completed ? 'completed' : 'text-white'}">
+                                ${todo.text}
+                            </div>
+                        </div>
+                        
+                        <button onclick="deleteTodo(${todo.id}); event.stopImmediatePropagation();" 
+                                class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-red-400 transition-all p-2 -mr-2">
+                            <i class="fa-solid fa-trash text-sm"></i>
+                        </button>
+                    `;
+                    
+                    container.appendChild(div);
+                });
+            }
+            
+            // Update items left count
+            const activeCount = todos.filter(t => !t.completed).length;
+            document.getElementById('items-left').textContent = activeCount;
+        }
+
+        // Dark mode toggle (bonus)
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Initialize everything
+        function init() {
+            initializeTailwind();
+            
+            // Load theme preference
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.classList.remove('dark');
+            }
+            
+            loadTodos();
+            
+            // Set initial filter button style
+            document.getElementById('filter-all').classList.add('bg-emerald-600', 'text-white');
+            
+            // Demo data if empty
+            if (todos.length === 0) {
+                todos = [
+                    { id: 1, text: "Tailwind CSSでTodoアプリを作る", completed: false, createdAt: new Date().toISOString() },
+                    { id: 2, text: "GrokとGitHub連携を試す", completed: true, createdAt: new Date().toISOString() },
+                    { id: 3, text: "プロジェクトをGitHub Pagesで公開する", completed: false, createdAt: new Date().toISOString() }
+                ];
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        // Start the app
+        window.onload = init;
+    </script>
+</body>
+</html>
